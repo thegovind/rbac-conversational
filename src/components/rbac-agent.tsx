@@ -1,5 +1,4 @@
 import { useState, useEffect, useRef } from 'react';
-import { useKV } from '@github/spark/hooks';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -9,6 +8,7 @@ import { ChatMessage, RBACOperation, Role, User, Permission } from '@/lib/types'
 import { RBACEngine } from '@/lib/rbac-engine';
 import { ChatCircle, PaperPlaneTilt, Shield, User as UserIcon, Gear } from '@phosphor-icons/react';
 import { toast } from 'sonner';
+import { apiClient } from '@/lib/api-client';
 
 interface RBACAgentProps {
   rbacEngine: RBACEngine;
@@ -16,7 +16,7 @@ interface RBACAgentProps {
 }
 
 export function RBACAgent({ rbacEngine, onOperationExecuted }: RBACAgentProps) {
-  const [messages, setMessages] = useKV<ChatMessage[]>("rbac-chat-history", []);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -35,7 +35,7 @@ export function RBACAgent({ rbacEngine, onOperationExecuted }: RBACAgentProps) {
       timestamp: new Date(),
       context
     };
-    setMessages((prev) => [...(prev || []), newMessage]);
+    setMessages((prev) => [...prev, newMessage]);
   };
 
   const processUserMessage = async (message: string) => {
@@ -43,36 +43,9 @@ export function RBACAgent({ rbacEngine, onOperationExecuted }: RBACAgentProps) {
     addMessage(message, 'user');
 
     try {
-      const prompt = (window as any).spark.llmPrompt`
-        You are an RBAC (Role-Based Access Control) expert agent. Analyze this user message and determine:
-        1. The intent (explain, create_role, assign_permission, assign_user, query, or general_help)
-        2. Extract any relevant parameters
-        3. Provide a helpful response
-
-        User message: "${message}"
-
-        Available RBAC operations:
-        - Create roles with permissions
-        - Assign users to roles
-        - Explain RBAC concepts
-        - Query current permissions and roles
-        - Manage role hierarchies
-
-        Current system state:
-        - Roles: Available
-        - Users: ${rbacEngine ? 'System active' : 'System inactive'}
-
-        Respond with a JSON object containing:
-        {
-          "intent": "explain|create_role|assign_permission|assign_user|query|general_help",
-          "parameters": {},
-          "response": "Your helpful response to the user",
-          "suggestedActions": ["action1", "action2"]
-        }
-      `;
-
-      const result = await (window as any).spark.llm(prompt, 'gpt-4o', true);
-      const parsed = JSON.parse(result);
+      // Call backend API instead of using window.spark.llm
+      const response = await apiClient.sendChatMessage(message);
+      const parsed = response;
 
       // Execute the operation based on intent
       let operationResult: any = null;
