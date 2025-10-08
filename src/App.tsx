@@ -1,5 +1,4 @@
 import { useState, useEffect } from 'react';
-import { useKV } from '@github/spark/hooks';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -12,11 +11,12 @@ import { Role, User, Permission, RBACPolicy, RBACOperation } from '@/lib/types';
 import { RBACEngine } from '@/lib/rbac-engine';
 import { Shield, Users, Key, ChatCircle, ChartBar } from '@phosphor-icons/react';
 import { toast } from 'sonner';
+import { useRoles, useUsers, usePermissions } from '@/hooks/useBackendData';
 
 function App() {
-  const [roles, setRoles] = useKV<Role[]>('rbac-roles', []);
-  const [users, setUsers] = useKV<User[]>('rbac-users', []);
-  const [permissions, setPermissions] = useKV<Permission[]>('rbac-permissions', []);
+  const { roles, createRole, updateRole, deleteRole } = useRoles();
+  const { users, createUser, updateUser, deleteUser } = useUsers();
+  const { permissions, createPermission, updatePermission, deletePermission } = usePermissions();
   const [rbacEngine, setRbacEngine] = useState<RBACEngine | null>(null);
 
   // Initialize RBAC engine when data changes
@@ -32,83 +32,96 @@ function App() {
   }, [roles, users, permissions]);
 
   // Role management handlers
-  const handleRoleCreate = (roleData: Omit<Role, 'id' | 'createdAt' | 'updatedAt'>) => {
-    const newRole: Role = {
-      ...roleData,
-      id: crypto.randomUUID(),
-      createdAt: new Date(),
-      updatedAt: new Date()
-    };
-    setRoles((prev) => [...(prev || []), newRole]);
+  const handleRoleCreate = async (roleData: Omit<Role, 'id' | 'createdAt' | 'updatedAt'>) => {
+    try {
+      await createRole(roleData);
+      toast.success('Role created successfully');
+    } catch (error) {
+      toast.error('Failed to create role');
+      console.error('Error creating role:', error);
+    }
   };
 
-  const handleRoleUpdate = (roleId: string, updates: Partial<Role>) => {
-    setRoles((prev) =>
-      (prev || []).map(role =>
-        role.id === roleId ? { ...role, ...updates, updatedAt: new Date() } : role
-      )
-    );
+  const handleRoleUpdate = async (roleId: string, updates: Partial<Role>) => {
+    try {
+      await updateRole(roleId, updates);
+      toast.success('Role updated successfully');
+    } catch (error) {
+      toast.error('Failed to update role');
+      console.error('Error updating role:', error);
+    }
   };
 
-  const handleRoleDelete = (roleId: string) => {
-    setRoles((prev) => (prev || []).filter(role => role.id !== roleId));
-    // Also remove role from users
-    setUsers((prev) =>
-      (prev || []).map(user => ({
-        ...user,
-        roles: user.roles.filter(r => r !== roleId)
-      }))
-    );
+  const handleRoleDelete = async (roleId: string) => {
+    try {
+      await deleteRole(roleId);
+      toast.success('Role deleted successfully');
+    } catch (error) {
+      toast.error('Failed to delete role');
+      console.error('Error deleting role:', error);
+    }
   };
 
   // User management handlers
-  const handleUserCreate = (userData: Omit<User, 'id' | 'createdAt'>) => {
-    const newUser: User = {
-      ...userData,
-      id: crypto.randomUUID(),
-      createdAt: new Date()
-    };
-    setUsers((prev) => [...(prev || []), newUser]);
+  const handleUserCreate = async (userData: Omit<User, 'id' | 'createdAt'>) => {
+    try {
+      await createUser(userData);
+      toast.success('User created successfully');
+    } catch (error) {
+      toast.error('Failed to create user');
+      console.error('Error creating user:', error);
+    }
   };
 
-  const handleUserUpdate = (userId: string, updates: Partial<User>) => {
-    setUsers((prev) =>
-      (prev || []).map(user =>
-        user.id === userId ? { ...user, ...updates } : user
-      )
-    );
+  const handleUserUpdate = async (userId: string, updates: Partial<User>) => {
+    try {
+      await updateUser(userId, updates);
+      toast.success('User updated successfully');
+    } catch (error) {
+      toast.error('Failed to update user');
+      console.error('Error updating user:', error);
+    }
   };
 
-  const handleUserDelete = (userId: string) => {
-    setUsers((prev) => (prev || []).filter(user => user.id !== userId));
+  const handleUserDelete = async (userId: string) => {
+    try {
+      await deleteUser(userId);
+      toast.success('User deleted successfully');
+    } catch (error) {
+      toast.error('Failed to delete user');
+      console.error('Error deleting user:', error);
+    }
   };
 
   // Permission management handlers
-  const handlePermissionCreate = (permissionData: Omit<Permission, 'id'>) => {
-    const newPermission: Permission = {
-      ...permissionData,
-      id: crypto.randomUUID()
-    };
-    setPermissions((prev) => [...(prev || []), newPermission]);
+  const handlePermissionCreate = async (permissionData: Omit<Permission, 'id'>) => {
+    try {
+      await createPermission(permissionData);
+      toast.success('Permission created successfully');
+    } catch (error) {
+      toast.error('Failed to create permission');
+      console.error('Error creating permission:', error);
+    }
   };
 
-  const handlePermissionUpdate = (permissionId: string, updates: Partial<Permission>) => {
-    setPermissions((prev) =>
-      (prev || []).map(permission =>
-        permission.id === permissionId ? { ...permission, ...updates } : permission
-      )
-    );
+  const handlePermissionUpdate = async (permissionId: string, updates: Partial<Permission>) => {
+    try {
+      await updatePermission(permissionId, updates);
+      toast.success('Permission updated successfully');
+    } catch (error) {
+      toast.error('Failed to update permission');
+      console.error('Error updating permission:', error);
+    }
   };
 
-  const handlePermissionDelete = (permissionId: string) => {
-    setPermissions((prev) => (prev || []).filter(permission => permission.id !== permissionId));
-    // Also remove permission from roles
-    setRoles((prev) =>
-      (prev || []).map(role => ({
-        ...role,
-        permissions: role.permissions.filter(p => p !== permissionId)
-      }))
-    );
+  const handlePermissionDelete = async (permissionId: string) => {
+    try {
+      await deletePermission(permissionId);
+      toast.success('Permission deleted successfully');
+    } catch (error) {
+      toast.error('Failed to delete permission');
+      console.error('Error deleting permission:', error);
+    }
   };
 
   const handleOperationExecuted = (operation: RBACOperation) => {
