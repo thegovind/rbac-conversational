@@ -240,7 +240,7 @@ export function RBACAgent({ rbacEngine, onOperationExecuted }: RBACAgentProps) {
                   </div>
                 )}
                 <p className="text-xs opacity-70 mt-1">
-                  {message.timestamp.toLocaleTimeString()}
+                  {new Date(message.timestamp).toLocaleTimeString()}
                 </p>
               </div>
             </div>
